@@ -14,7 +14,7 @@ public class SearchResultsPage {
 
     private static final Logger logger = LogManager.getLogger(SearchResultsPage.class);
     private WebDriver driver;
-    private static final String PRICE_SELECTOR = "td:nth-child(6)";  // Consistent price column selector
+    private static final String PRICE_SELECTOR = "td:nth-child(7)";  // Changed to index 7 for correct price column
 
     public SearchResultsPage(WebDriver driver) {
         this.driver = driver;
