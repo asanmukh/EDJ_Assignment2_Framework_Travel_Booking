@@ -1,25 +1,30 @@
 package com.travelbooking.pages;
 
-import net.serenitybdd.core.pages.PageObject;
-import net.serenitybdd.core.annotations.findby.FindBy;
+import org.openqa.selenium.By;
+import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.ui.Select;
 
-public class HomePage extends PageObject {
+public class HomePage {
 
-    @FindBy(name = "fromPort")
-    private WebElement departureDropdown;
+    private WebDriver driver;
 
-    @FindBy(name = "toPort")
-    private WebElement destinationDropdown;
+    public HomePage(WebDriver driver) {
+        this.driver = driver;
+    }
 
-    @FindBy(css = "input[type='submit']")
-    private WebElement findFlightsButton;
+    /**
+     * Open the homepage
+     */
+    public void open(String url) {
+        driver.get(url);
+    }
 
     /**
      * Select departure city from dropdown
      */
     public void selectDepartureCity(String city) {
+        WebElement departureDropdown = driver.findElement(By.name("fromPort"));
         Select select = new Select(departureDropdown);
         select.selectByValue(city);
     }
@@ -28,6 +33,7 @@ public class HomePage extends PageObject {
      * Select destination city from dropdown
      */
     public void selectDestinationCity(String city) {
+        WebElement destinationDropdown = driver.findElement(By.name("toPort"));
         Select select = new Select(destinationDropdown);
         select.selectByValue(city);
     }
@@ -36,6 +42,7 @@ public class HomePage extends PageObject {
      * Click on Find Flights button
      */
     public void clickFindFlightsButton() {
+        WebElement findFlightsButton = driver.findElement(By.cssSelector("input[type='submit']"));
         findFlightsButton.click();
     }
 
@@ -52,7 +59,13 @@ public class HomePage extends PageObject {
      * Verify homepage is loaded
      */
     public boolean isHomePageLoaded() {
-        return departureDropdown.isDisplayed() && destinationDropdown.isDisplayed();
+        try {
+            WebElement departureDropdown = driver.findElement(By.name("fromPort"));
+            WebElement destinationDropdown = driver.findElement(By.name("toPort"));
+            return departureDropdown.isDisplayed() && destinationDropdown.isDisplayed();
+        } catch (Exception e) {
+            return false;
+        }
     }
 }
 

@@ -16,9 +16,8 @@ import org.junit.runner.RunWith;
     },
     monochrome = true,
     stepNotifications = true,
-    tags = "@smoke or @critical"
+    tags = "@TC_01 or @smoke or @critical"
 )
 public class TestRunner {
     // Cucumber test runner for travel booking automation tests
 }
-

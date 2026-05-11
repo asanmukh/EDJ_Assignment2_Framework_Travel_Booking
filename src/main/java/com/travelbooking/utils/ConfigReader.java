@@ -1,15 +1,21 @@
 package com.travelbooking.utils;
 
+import com.google.gson.Gson;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.InputStreamReader;
 import java.util.Properties;
 
 public class ConfigReader {
 
     private static Properties properties;
+    private static JsonObject testData;
 
     static {
         loadProperties();
+        loadTestData();
     }
 
     /**
@@ -34,6 +40,27 @@ public class ConfigReader {
     }
 
     /**
+     * Load test data from JSON file
+     */
+    private static void loadTestData() {
+        try {
+            InputStream input = ConfigReader.class.getClassLoader()
+                .getResourceAsStream("config/travelBooking.json");
+
+            if (input != null) {
+                JsonParser parser = new JsonParser();
+                testData = parser.parse(new InputStreamReader(input)).getAsJsonObject();
+                input.close();
+            } else {
+                System.err.println("travelBooking.json file not found!");
+            }
+        } catch (IOException e) {
+            System.err.println("Error loading travelBooking.json: " + e.getMessage());
+            e.printStackTrace();
+        }
+    }
+
+    /**
      * Get property value by key
      */
     public static String getProperty(String key) {
@@ -48,6 +75,19 @@ public class ConfigReader {
     }
 
     /**
+     * Get test data value by scenario and key
+     */
+    public static String getTestData(String scenario, String key) {
+        if (testData != null && testData.has(scenario)) {
+            JsonObject scenarioData = testData.getAsJsonObject(scenario);
+            if (scenarioData.has(key)) {
+                return scenarioData.get(key).getAsString();
+            }
+        }
+        return null;
+    }
+
+    /**
      * Get BlazeDemo URL
      */
     public static String getBaseUrl() {
@@ -55,66 +95,87 @@ public class ConfigReader {
     }
 
     /**
-     * Get departure city
+     * Get departure city for scenario
      */
-    public static String getDepartureCity() {
-        return getProperty("departure.city", "Paris");
+    public static String getDepartureCity(String scenario) {
+        return getTestData(scenario, "departureCity");
     }
 
     /**
-     * Get destination city
+     * Get destination city for scenario
      */
-    public static String getDestinationCity() {
-        return getProperty("destination.city", "Buenos Aires");
+    public static String getDestinationCity(String scenario) {
+        return getTestData(scenario, "destinationCity");
     }
 
     /**
-     * Get passenger first name
+     * Get passenger first name for scenario
      */
-    public static String getPassengerFirstName() {
-        return getProperty("passenger.first.name", "John");
+    public static String getPassengerFirstName(String scenario) {
+        return getTestData(scenario, "firstName");
     }
 
     /**
-     * Get passenger last name
+     * Get passenger last name for scenario
      */
-    public static String getPassengerLastName() {
-        return getProperty("passenger.last.name", "Doe");
+    public static String getPassengerLastName(String scenario) {
+        return getTestData(scenario, "lastName");
     }
 
     /**
-     * Get passenger email
+     * Get passenger address for scenario
      */
-    public static String getPassengerEmail() {
-        return getProperty("passenger.email", "test@example.com");
+    public static String getPassengerAddress(String scenario) {
+        return getTestData(scenario, "address");
     }
 
     /**
-     * Get passenger address
+     * Get passenger city for scenario
      */
-    public static String getPassengerAddress() {
-        return getProperty("passenger.address", "123 Test Street");
+    public static String getPassengerCity(String scenario) {
+        return getTestData(scenario, "city");
     }
 
     /**
-     * Get passenger city
+     * Get passenger state for scenario
      */
-    public static String getPassengerCity() {
-        return getProperty("passenger.city", "New York");
+    public static String getPassengerState(String scenario) {
+        return getTestData(scenario, "state");
     }
 
     /**
-     * Get passenger state
+     * Get passenger zip code for scenario
      */
-    public static String getPassengerState() {
-        return getProperty("passenger.state", "NY");
+    public static String getPassengerZipCode(String scenario) {
+        return getTestData(scenario, "zipCode");
     }
 
     /**
-     * Get passenger zip code
+     * Get credit card number for scenario
      */
-    public static String getPassengerZipCode() {
-        return getProperty("passenger.zipcode", "10001");
+    public static String getCreditCardNumber(String scenario) {
+        return getTestData(scenario, "creditCardNumber");
+    }
+
+    /**
+     * Get credit card month for scenario
+     */
+    public static String getCreditCardMonth(String scenario) {
+        return getTestData(scenario, "creditCardMonth");
+    }
+
+    /**
+     * Get credit card year for scenario
+     */
+    public static String getCreditCardYear(String scenario) {
+        return getTestData(scenario, "creditCardYear");
+    }
+
+    /**
+     * Get credit card name for scenario
+     */
+    public static String getCreditCardName(String scenario) {
+        return getTestData(scenario, "creditCardName");
     }
 
     /**
@@ -124,4 +185,3 @@ public class ConfigReader {
         return getProperty("webdriver.driver", "chrome");
     }
 }
-

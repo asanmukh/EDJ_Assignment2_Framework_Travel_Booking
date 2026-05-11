@@ -1,0 +1,16 @@
+{
+  "TC_01": {
+    "departureCity": "Paris",
+    "destinationCity": "Buenos Aires",
+    "firstName": "John",
+    "lastName": "Doe",
+    "address": "123 Test Street",
+    "city": "New York",
+    "state": "NY",
+    "zipCode": "10001",
+    "creditCardNumber": "4532111111111111",
+    "creditCardMonth": "12",
+    "creditCardYear": "2025",
+    "creditCardName": "John Doe"
+  }
+}

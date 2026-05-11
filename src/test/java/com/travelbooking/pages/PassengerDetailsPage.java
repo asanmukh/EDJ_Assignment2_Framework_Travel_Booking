@@ -1,45 +1,22 @@
 package com.travelbooking.pages;
 
-import net.serenitybdd.core.pages.PageObject;
-import net.serenitybdd.core.annotations.findby.FindBy;
+import org.openqa.selenium.By;
+import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
 
-public class PassengerDetailsPage extends PageObject {
+public class PassengerDetailsPage {
 
-    @FindBy(name = "inputName")
-    private WebElement passengerNameField;
+    private WebDriver driver;
 
-    @FindBy(name = "address")
-    private WebElement addressField;
-
-    @FindBy(name = "city")
-    private WebElement cityField;
-
-    @FindBy(name = "state")
-    private WebElement stateField;
-
-    @FindBy(name = "zipCode")
-    private WebElement zipCodeField;
-
-    @FindBy(name = "creditCardNumber")
-    private WebElement creditCardField;
-
-    @FindBy(name = "creditCardMonth")
-    private WebElement creditCardMonthField;
-
-    @FindBy(name = "creditCardYear")
-    private WebElement creditCardYearField;
-
-    @FindBy(name = "creditCardCVV")
-    private WebElement creditCardCVVField;
-
-    @FindBy(css = "input[type='submit'][value='Purchase Flight']")
-    private WebElement purchaseButton;
+    public PassengerDetailsPage(WebDriver driver) {
+        this.driver = driver;
+    }
 
     /**
      * Fill passenger name
      */
     public void fillPassengerName(String name) {
+        WebElement passengerNameField = driver.findElement(By.id("inputName"));
         passengerNameField.clear();
         passengerNameField.sendKeys(name);
     }
@@ -48,6 +25,7 @@ public class PassengerDetailsPage extends PageObject {
      * Fill address
      */
     public void fillAddress(String address) {
+        WebElement addressField = driver.findElement(By.id("address"));
         addressField.clear();
         addressField.sendKeys(address);
     }
@@ -56,6 +34,7 @@ public class PassengerDetailsPage extends PageObject {
      * Fill city
      */
     public void fillCity(String city) {
+        WebElement cityField = driver.findElement(By.id("city"));
         cityField.clear();
         cityField.sendKeys(city);
     }
@@ -64,6 +43,7 @@ public class PassengerDetailsPage extends PageObject {
      * Fill state
      */
     public void fillState(String state) {
+        WebElement stateField = driver.findElement(By.id("state"));
         stateField.clear();
         stateField.sendKeys(state);
     }
@@ -72,6 +52,7 @@ public class PassengerDetailsPage extends PageObject {
      * Fill zip code
      */
     public void fillZipCode(String zipCode) {
+        WebElement zipCodeField = driver.findElement(By.id("zipCode"));
         zipCodeField.clear();
         zipCodeField.sendKeys(zipCode);
     }
@@ -79,7 +60,12 @@ public class PassengerDetailsPage extends PageObject {
     /**
      * Fill credit card details
      */
-    public void fillCreditCardDetails(String cardNumber, String month, String year, String cvv) {
+    public void fillCreditCardDetails(String cardNumber, String month, String year, String nameOnCard) {
+        WebElement creditCardField = driver.findElement(By.id("creditCardNumber"));
+        WebElement creditCardMonthField = driver.findElement(By.id("creditCardMonth"));
+        WebElement creditCardYearField = driver.findElement(By.id("creditCardYear"));
+        WebElement nameOnCardField = driver.findElement(By.id("nameOnCard"));
+
         creditCardField.clear();
         creditCardField.sendKeys(cardNumber);
 
@@ -89,27 +75,28 @@ public class PassengerDetailsPage extends PageObject {
         creditCardYearField.clear();
         creditCardYearField.sendKeys(year);
 
-        creditCardCVVField.clear();
-        creditCardCVVField.sendKeys(cvv);
+        nameOnCardField.clear();
+        nameOnCardField.sendKeys(nameOnCard);
     }
 
     /**
      * Fill all passenger and payment details
      */
     public void fillAllDetails(String name, String address, String city, String state,
-                               String zipCode, String cardNumber, String month, String year, String cvv) {
+                               String zipCode, String cardNumber, String month, String year, String nameOnCard) {
         fillPassengerName(name);
         fillAddress(address);
         fillCity(city);
         fillState(state);
         fillZipCode(zipCode);
-        fillCreditCardDetails(cardNumber, month, year, cvv);
+        fillCreditCardDetails(cardNumber, month, year, nameOnCard);
     }
 
     /**
      * Click purchase button
      */
     public void clickPurchaseButton() {
+        WebElement purchaseButton = driver.findElement(By.cssSelector("input[type='submit'][value='Purchase Flight']"));
         purchaseButton.click();
     }
 
@@ -117,7 +104,12 @@ public class PassengerDetailsPage extends PageObject {
      * Check if passenger details page is loaded
      */
     public boolean isPassengerDetailsPageLoaded() {
-        return passengerNameField.isDisplayed();
+        try {
+            WebElement passengerNameField = driver.findElement(By.id("inputName"));
+            return passengerNameField.isDisplayed();
+        } catch (Exception e) {
+            return false;
+        }
     }
 }
 

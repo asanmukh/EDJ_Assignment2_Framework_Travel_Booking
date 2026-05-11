@@ -1,30 +1,33 @@
 package com.travelbooking.pages;
 
-import net.serenitybdd.core.pages.PageObject;
-import net.serenitybdd.core.annotations.findby.FindBy;
+import org.openqa.selenium.By;
+import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.ui.ExpectedConditions;
 import org.openqa.selenium.support.ui.WebDriverWait;
 import java.time.Duration;
 import java.util.List;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
-public class SearchResultsPage extends PageObject {
+public class SearchResultsPage {
 
-    @FindBy(css = "table tbody tr")
-    private List<WebElement> flightRows;
+    private static final Logger logger = LogManager.getLogger(SearchResultsPage.class);
+    private WebDriver driver;
 
-    @FindBy(css = "table tbody tr td:nth-child(6) button")
-    private List<WebElement> selectButtons;
+    public SearchResultsPage(WebDriver driver) {
+        this.driver = driver;
+    }
 
     /**
      * Get all available flights
      */
     public List<WebElement> getAvailableFlights() {
-        WebDriverWait wait = new WebDriverWait(getDriver(), Duration.ofSeconds(10));
+        WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(10));
         wait.until(ExpectedConditions.presenceOfAllElementsLocatedBy(
-            org.openqa.selenium.By.cssSelector("table tbody tr")
+            By.cssSelector("table tbody tr")
         ));
-        return flightRows;
+        return driver.findElements(By.cssSelector("table tbody tr"));
     }
 
     /**
@@ -34,19 +37,51 @@ public class SearchResultsPage extends PageObject {
         double cheapestPrice = Double.MAX_VALUE;
         List<WebElement> flights = getAvailableFlights();
 
-        for (WebElement flight : flights) {
-            String priceText = flight.findElement(
-                org.openqa.selenium.By.cssSelector("td:nth-child(6)")
-            ).getText().replaceAll("[^0-9.]", "");
+        logger.info("🔍 Analyzing " + flights.size() + " flights for cheapest price:");
+
+        for (int i = 0; i < flights.size(); i++) {
+            WebElement flight = flights.get(i);
             try {
+                // Try different selectors for price column
+                WebElement priceElement = null;
+                String priceText = "";
+
+                // First try td:nth-child(6) (original)
+                try {
+                    priceElement = flight.findElement(By.cssSelector("td:nth-child(6)"));
+                    priceText = priceElement.getText().trim();
+                } catch (Exception e) {
+                    // If not found, try td:nth-child(7) or other variations
+                    try {
+                        priceElement = flight.findElement(By.cssSelector("td:nth-child(7)"));
+                        priceText = priceElement.getText().trim();
+                    } catch (Exception e2) {
+                        logger.warn("Could not find price column for flight " + (i+1));
+                        continue;
+                    }
+                }
+
+                // Clean price text - remove currency symbols, spaces, etc.
+                priceText = priceText.replaceAll("[^0-9.]", "");
+
+                if (priceText.isEmpty()) {
+                    logger.warn("Empty price text for flight " + (i+1));
+                    continue;
+                }
+
                 double price = Double.parseDouble(priceText);
+                logger.info("Flight " + (i+1) + ": $" + price);
+
                 if (price < cheapestPrice) {
                     cheapestPrice = price;
                 }
+
             } catch (NumberFormatException e) {
-                // Skip if price cannot be parsed
+                logger.warn("Could not parse price for flight " + (i+1) + ": " + e.getMessage());
             }
         }
+
+        logger.info("💰 Cheapest price found: $" + cheapestPrice);
         return cheapestPrice;
     }
 
@@ -57,20 +92,43 @@ public class SearchResultsPage extends PageObject {
         double cheapestPrice = getCheapestFlightPrice();
         List<WebElement> flights = getAvailableFlights();
 
-        for (int i = 0; i < flights.size(); i++) {
-            String priceText = flights.get(i).findElement(
-                org.openqa.selenium.By.cssSelector("td:nth-child(6)")
-            ).getText().replaceAll("[^0-9.]", "");
+        logger.info("🎯 Selecting flight with price: $" + cheapestPrice);
 
+        for (WebElement flight : flights) {
             try {
-                if (Double.parseDouble(priceText) == cheapestPrice) {
-                    selectButtons.get(i).click();
-                    break;
+                WebElement priceElement = null;
+                String priceText = "";
+
+                // Try to get price using same logic as above
+                try {
+                    priceElement = flight.findElement(By.cssSelector("td:nth-child(6)"));
+                    priceText = priceElement.getText().trim();
+                } catch (Exception e) {
+                    try {
+                        priceElement = flight.findElement(By.cssSelector("td:nth-child(7)"));
+                        priceText = priceElement.getText().trim();
+                    } catch (Exception e2) {
+                        continue;
+                    }
                 }
+
+                priceText = priceText.replaceAll("[^0-9.]", "");
+                double price = Double.parseDouble(priceText);
+
+                if (price == cheapestPrice) {
+                    WebElement selectButton = flight.findElement(By.cssSelector("input[type='submit']"));
+                    logger.info("✅ Clicking select button for cheapest flight");
+                    selectButton.click();
+                    return; // Exit after selecting
+                }
+
             } catch (NumberFormatException e) {
                 // Continue to next flight
             }
         }
+
+        logger.error("❌ Could not find or select the cheapest flight!");
+        throw new RuntimeException("Cheapest flight selection failed");
     }
 
     /**
@@ -87,4 +145,3 @@ public class SearchResultsPage extends PageObject {
         return getAvailableFlights().size();
     }
 }
-

@@ -6,35 +6,52 @@ import com.travelbooking.pages.PassengerDetailsPage;
 import com.travelbooking.pages.ConfirmationPage;
 import com.travelbooking.utils.ConfigReader;
 import com.travelbooking.utils.FileUtil;
+import com.travelbooking.utils.WebDriverFactory;
 import io.cucumber.java.Before;
 import io.cucumber.java.After;
+import io.cucumber.java.Scenario;
 import io.cucumber.java.en.Given;
 import io.cucumber.java.en.When;
 import io.cucumber.java.en.Then;
 import org.junit.Assert;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import org.openqa.selenium.WebDriver;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 public class TravelBookingSteps {
 
-    private static final Logger logger = LoggerFactory.getLogger(TravelBookingSteps.class);
+    private static final Logger logger = LogManager.getLogger(TravelBookingSteps.class);
 
+    private WebDriver driver;
     private HomePage homePage;
     private SearchResultsPage searchResultsPage;
     private PassengerDetailsPage passengerDetailsPage;
     private ConfirmationPage confirmationPage;
+    private String currentScenarioTag;
 
     @Before
-    public void setUp() {
-        homePage = new HomePage();
-        searchResultsPage = new SearchResultsPage();
-        passengerDetailsPage = new PassengerDetailsPage();
-        confirmationPage = new ConfirmationPage();
-        logger.info("✓ Test Setup: Initializing page objects");
+    public void setUp(Scenario scenario) {
+        driver = WebDriverFactory.createChromeDriver();
+        homePage = new HomePage(driver);
+        searchResultsPage = new SearchResultsPage(driver);
+        passengerDetailsPage = new PassengerDetailsPage(driver);
+        confirmationPage = new ConfirmationPage(driver);
+
+        // Extract scenario tag (e.g., @TC_01)
+        currentScenarioTag = scenario.getSourceTagNames().stream()
+            .filter(tag -> tag.startsWith("@TC_"))
+            .findFirst()
+            .orElse("@TC_01") // Default fallback
+            .substring(1); // Remove @
+
+        logger.info("✓ Test Setup: Initializing WebDriver and page objects for scenario: " + currentScenarioTag);
     }
 
     @After
     public void tearDown() {
+        if (driver != null) {
+            driver.quit();
+        }
         logger.info("✓ Test Teardown: Closing test session");
     }
 
@@ -49,8 +66,11 @@ public class TravelBookingSteps {
         logger.info("✓ Navigated to: " + baseUrl);
     }
 
-    @When("User selects departure city {string} and destination city {string}")
-    public void userSelectsDepartureCityAndDestinationCity(String departureCity, String destinationCity) {
+    @When("User selects departure and destination cities")
+    public void userSelectsDepartureAndDestinationCities() {
+        String departureCity = ConfigReader.getDepartureCity(currentScenarioTag);
+        String destinationCity = ConfigReader.getDestinationCity(currentScenarioTag);
+
         homePage.selectDepartureCity(departureCity);
         homePage.selectDestinationCity(destinationCity);
         logger.info("✓ Departure: " + departureCity + ", Destination: " + destinationCity);
@@ -97,27 +117,35 @@ public class TravelBookingSteps {
         logger.info("✓ Passenger details page loaded");
     }
 
-    @When("User fills passenger details with first name {string} and last name {string}")
-    public void userFillsPassengerDetailsWithFirstNameAndLastName(String firstName, String lastName) {
+    @When("User fills passenger details")
+    public void userFillsPassengerDetails() {
+        String firstName = ConfigReader.getPassengerFirstName(currentScenarioTag);
+        String lastName = ConfigReader.getPassengerLastName(currentScenarioTag);
         String fullName = firstName + " " + lastName;
+
         passengerDetailsPage.fillPassengerName(fullName);
         logger.info("✓ Filled passenger name: " + fullName);
     }
 
     @When("User fills additional passenger information")
     public void userFillsAdditionalPassengerInformation() {
-        String address = ConfigReader.getPassengerAddress();
-        String city = ConfigReader.getPassengerCity();
-        String state = ConfigReader.getPassengerState();
-        String zipCode = ConfigReader.getPassengerZipCode();
+        String address = ConfigReader.getPassengerAddress(currentScenarioTag);
+        String city = ConfigReader.getPassengerCity(currentScenarioTag);
+        String state = ConfigReader.getPassengerState(currentScenarioTag);
+        String zipCode = ConfigReader.getPassengerZipCode(currentScenarioTag);
 
         passengerDetailsPage.fillAddress(address);
         passengerDetailsPage.fillCity(city);
         passengerDetailsPage.fillState(state);
         passengerDetailsPage.fillZipCode(zipCode);
 
-        // Fill dummy credit card details (BlazeDemo doesn't validate these)
-        passengerDetailsPage.fillCreditCardDetails("4532111111111111", "12", "2025", "123");
+        // Fill credit card details from JSON
+        String cardNumber = ConfigReader.getCreditCardNumber(currentScenarioTag);
+        String cardMonth = ConfigReader.getCreditCardMonth(currentScenarioTag);
+        String cardYear = ConfigReader.getCreditCardYear(currentScenarioTag);
+        String cardName = ConfigReader.getCreditCardName(currentScenarioTag);
+
+        passengerDetailsPage.fillCreditCardDetails(cardNumber, cardMonth, cardYear, cardName);
 
         logger.info("✓ Filled passenger info - Address: " + address + ", City: " + city);
     }
@@ -169,6 +197,4 @@ public class TravelBookingSteps {
         logger.info("✓ Last Confirmation ID: " + lastConfirmationId);
     }
 }
-
-
 
