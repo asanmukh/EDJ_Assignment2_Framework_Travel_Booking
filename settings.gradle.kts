@@ -1,0 +1,1 @@
+rootProject.name = "EDJ_Assignment2_Framework_Travel_Booking"
