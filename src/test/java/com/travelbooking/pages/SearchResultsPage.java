@@ -14,6 +14,7 @@ public class SearchResultsPage {
 
     private static final Logger logger = LogManager.getLogger(SearchResultsPage.class);
     private WebDriver driver;
+    private static final String PRICE_SELECTOR = "td:nth-child(6)";  // Consistent price column selector
 
     public SearchResultsPage(WebDriver driver) {
         this.driver = driver;
@@ -31,6 +32,31 @@ public class SearchResultsPage {
     }
 
     /**
+     * Extract price from a flight row using consistent selector
+     */
+    private Double getPriceFromFlight(WebElement flight, int flightIndex) {
+        try {
+            WebElement priceElement = flight.findElement(By.cssSelector(PRICE_SELECTOR));
+            String priceText = priceElement.getText().trim();
+
+            // Clean price text - remove currency symbols, spaces, etc.
+            priceText = priceText.replaceAll("[^0-9.]", "");
+
+            if (priceText.isEmpty()) {
+                logger.warn("Empty price text for flight " + (flightIndex + 1));
+                return null;
+            }
+
+            double price = Double.parseDouble(priceText);
+            return price;
+
+        } catch (Exception e) {
+            logger.warn("Could not extract price for flight " + (flightIndex + 1) + ": " + e.getMessage());
+            return null;
+        }
+    }
+
+    /**
      * Find the cheapest flight and return its price
      */
     private double getCheapestFlightPrice() {
@@ -40,44 +66,13 @@ public class SearchResultsPage {
         logger.info("🔍 Analyzing " + flights.size() + " flights for cheapest price:");
 
         for (int i = 0; i < flights.size(); i++) {
-            WebElement flight = flights.get(i);
-            try {
-                // Try different selectors for price column
-                WebElement priceElement = null;
-                String priceText = "";
+            Double price = getPriceFromFlight(flights.get(i), i);
 
-                // First try td:nth-child(6) (original)
-                try {
-                    priceElement = flight.findElement(By.cssSelector("td:nth-child(6)"));
-                    priceText = priceElement.getText().trim();
-                } catch (Exception e) {
-                    // If not found, try td:nth-child(7) or other variations
-                    try {
-                        priceElement = flight.findElement(By.cssSelector("td:nth-child(7)"));
-                        priceText = priceElement.getText().trim();
-                    } catch (Exception e2) {
-                        logger.warn("Could not find price column for flight " + (i+1));
-                        continue;
-                    }
-                }
-
-                // Clean price text - remove currency symbols, spaces, etc.
-                priceText = priceText.replaceAll("[^0-9.]", "");
-
-                if (priceText.isEmpty()) {
-                    logger.warn("Empty price text for flight " + (i+1));
-                    continue;
-                }
-
-                double price = Double.parseDouble(priceText);
-                logger.info("Flight " + (i+1) + ": $" + price);
-
+            if (price != null) {
+                logger.info("Flight " + (i + 1) + ": $" + price);
                 if (price < cheapestPrice) {
                     cheapestPrice = price;
                 }
-
-            } catch (NumberFormatException e) {
-                logger.warn("Could not parse price for flight " + (i+1) + ": " + e.getMessage());
             }
         }
 
@@ -94,36 +89,20 @@ public class SearchResultsPage {
 
         logger.info("🎯 Selecting flight with price: $" + cheapestPrice);
 
-        for (WebElement flight : flights) {
-            try {
-                WebElement priceElement = null;
-                String priceText = "";
+        for (int i = 0; i < flights.size(); i++) {
+            WebElement flight = flights.get(i);
+            Double price = getPriceFromFlight(flight, i);
 
-                // Try to get price using same logic as above
+            if (price != null && price == cheapestPrice) {
                 try {
-                    priceElement = flight.findElement(By.cssSelector("td:nth-child(6)"));
-                    priceText = priceElement.getText().trim();
-                } catch (Exception e) {
-                    try {
-                        priceElement = flight.findElement(By.cssSelector("td:nth-child(7)"));
-                        priceText = priceElement.getText().trim();
-                    } catch (Exception e2) {
-                        continue;
-                    }
-                }
-
-                priceText = priceText.replaceAll("[^0-9.]", "");
-                double price = Double.parseDouble(priceText);
-
-                if (price == cheapestPrice) {
                     WebElement selectButton = flight.findElement(By.cssSelector("input[type='submit']"));
-                    logger.info("✅ Clicking select button for cheapest flight");
+                    logger.info("✅ Clicking select button for cheapest flight ($" + price + ")");
                     selectButton.click();
                     return; // Exit after selecting
+                } catch (Exception e) {
+                    logger.error("Failed to click select button: " + e.getMessage());
+                    throw new RuntimeException("Could not click select button for cheapest flight", e);
                 }
-
-            } catch (NumberFormatException e) {
-                // Continue to next flight
             }
         }
 
