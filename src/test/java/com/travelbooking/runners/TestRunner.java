@@ -1,23 +1,20 @@
 package com.travelbooking.runners;
 
-import io.cucumber.junit.Cucumber;
+import net.serenitybdd.cucumber.CucumberWithSerenity;
 import io.cucumber.junit.CucumberOptions;
 import org.junit.runner.RunWith;
 
-@RunWith(Cucumber.class)
+@RunWith(CucumberWithSerenity.class)
 @CucumberOptions(
     features = {"classpath:features"},
     glue = {"com.travelbooking.steps"},
     plugin = {
-        "pretty",
-        "html:target/cucumber-reports/index.html",
-        "json:target/cucumber-reports/cucumber.json",
-        "junit:target/cucumber-reports/cucumber.xml"
+        "pretty"
     },
     monochrome = true,
     stepNotifications = true,
     tags = "@TC_01 or @smoke or @critical"
 )
 public class TestRunner {
-    // Cucumber test runner for travel booking automation tests
+    // Serenity BDD Cucumber test runner for travel booking automation tests
 }
